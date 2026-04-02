@@ -1,0 +1,12 @@
+version: "1"
+name: broken-env
+services:
+  web:
+    image: nginx
+    depends_on:
+      - ghost_service
+    networks:
+      - undefined_network
+  broken:
+    ports:
+      - "8080:80"

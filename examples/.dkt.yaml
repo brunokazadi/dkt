@@ -1,0 +1,66 @@
+# .dkt.yaml — Example environment specification
+# This file defines a local development stack that `dkt provision up` will create.
+
+version: "1"
+name: myapp-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    env:
+      POSTGRES_USER: dev
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: myapp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "dev"]
+      interval: "5s"
+      timeout: "3s"
+      retries: 5
+    labels:
+      app: myapp
+      tier: database
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: "5s"
+      timeout: "3s"
+      retries: 3
+    labels:
+      app: myapp
+      tier: cache
+
+  api:
+    image: myapp-api:latest
+    ports:
+      - "8080:8080"
+    env:
+      DATABASE_URL: "postgres://dev:devpass@postgres:5432/myapp?sslmode=disable"
+      REDIS_URL: "redis://redis:6379"
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - backend
+    labels:
+      app: myapp
+      tier: api
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pgdata:
+    driver: local
